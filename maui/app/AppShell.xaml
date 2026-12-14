@@ -1,0 +1,11 @@
+<Shell
+    x:Class="app.AppShell"
+    xmlns:local="clr-namespace:app"
+    Title="app">
+
+    <ShellContent
+        Title="Home"
+        ContentTemplate="{DataTemplate local:MainPage}"
+        Route="MainPage" />
+
+</Shell>

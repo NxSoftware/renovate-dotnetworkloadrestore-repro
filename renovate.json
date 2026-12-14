@@ -1,0 +1,25 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 5,
+  "groupSingleUpdates": true,
+  "packageRules": [
+    {
+      "matchManagers": ["nuget"],
+      "groupName": "NuGet - API",
+      "matchFileNames": [
+        "api/**"
+      ]
+    },
+    {
+      "matchManagers": ["nuget"],
+      "groupName": "NuGet - MAUI",
+      "matchFileNames": [
+        "maui/**"
+      ],
+      "postUpdateOptions": ["dotnetWorkloadRestore"]
+    }
+  ]
+}
