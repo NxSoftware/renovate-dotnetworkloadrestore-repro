@@ -84,6 +84,49 @@ Renovate already passes the project path to its following `dotnet restore`.
 Installing the workloads may require substantial downloads; the reproducer does
 not attempt to install them because project discovery fails first.
 
+## Why a root solution is only a workaround
+
+[Renovate discussion #47886](https://github.com/renovatebot/renovate/discussions/47886)
+suggests adding a root solution containing the nested projects. That can fix the
+immediate discovery error: the bare workload command now has a solution to find.
+It does not, however, make the workload restore project-aware.
+
+In this sample, the consequences of that workaround are:
+
+- **An additional solution to maintain.** `api/api.slnx` and `maui/maui.slnx`
+  already define the two applications. A root solution introduces another project
+  list to keep in sync solely to accommodate this Renovate command. It need not
+  replace or move the existing solutions, but additions/removals can drift.
+- **A repository-wide target for a scoped operation.** The MAUI package rule
+  matches only `maui/**`. A root solution containing both applications would make
+  the workload command evaluate both projects anyway. In this fixture, the API
+  requires no extra workload; in a larger repository, unrelated projects can add
+  workload requirements, evaluation failures, and downloads. A MAUI-only root
+  solution narrows this problem but still duplicates the nested solution's list.
+- **It does not change SDK selection.** The SDK host resolves `global.json` from
+  the command's working directory upwards, not by walking down into each project
+  referenced by a solution. A root solution therefore does not itself make the
+  command honor `maui/global.json`. Adding a root `global.json` is another
+  repository-level policy decision, not a way to select different SDKs for each
+  subtree. Renovate can also select an SDK through its tool installer, so its
+  selected tool and the working directory must be considered together.
+
+Both nested `global.json` files deliberately pin **11.0.100** here. This fixture
+proves the missing-project-path failure, **not** a cross-SDK incompatibility or
+an unnecessary API workload download. Those are monorepo limitations of the
+workaround rather than additional failures claimed by this reproduction.
+
+For SDK discovery background, see Microsoft's
+[`global.json` documentation](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json).
+Passing an explicit project path would fix the discovery bug, but SDK selection
+also needs to stay aligned with the project's requirements; the path argument
+alone does not change the .NET host's working-directory-based SDK lookup.
+
+The requested fix is for Renovate to restore workloads for the relevant nested
+project(s), with the appropriate SDK, without requiring consumers to introduce
+a root solution. This repository intentionally keeps its root free of solution
+files so the original failure remains reproducible.
+
 ## Run through the normal GitHub CLI flow after publishing
 
 Commit the fixtures (including `packages.lock.json`) and publish this repository,
